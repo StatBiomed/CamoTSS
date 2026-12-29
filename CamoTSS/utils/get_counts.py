@@ -88,7 +88,8 @@ def _keep_read1(r, geneid, row, cellBarcode, fastqFile):
         return None
     chrom = 'chr' + str(row['Chromosome'])
     if row['Strand'] == '+':
-        if not editdistance.eval(fastqFile.fetch(start=r.reference_start-14, end=r.reference_start-1, region=chrom), 'TTTCTTATATGGG') > 3:
+        # strand invasion: the 13 genome bases directly before the read (0-based, end not included), as on the - strand
+        if not editdistance.eval(fastqFile.fetch(start=max(0,r.reference_start-13), end=r.reference_start, region=chrom), 'TTTCTTATATGGG') > 3:
             return None
         if r.is_reverse != False:
             return None
@@ -215,7 +216,7 @@ def fetch_gene_reads(bamfilePath, fastqFilePath, geneid, row, cellBarcode):
     #filter strand invasion
     fastqFile=_cached_fasta(fastqFilePath)
     if row['Strand']=='+':
-        reads1_umi=[r for r in reads1_umi if editdistance.eval(fastqFile.fetch(start=r.reference_start-14, end=r.reference_start-1, region='chr'+str(row['Chromosome'])),'TTTCTTATATGGG') >3 ]
+        reads1_umi=[r for r in reads1_umi if editdistance.eval(fastqFile.fetch(start=max(0,r.reference_start-13), end=r.reference_start, region='chr'+str(row['Chromosome'])),'TTTCTTATATGGG') >3 ]
     elif row['Strand']=='-':
         reads1_umi=[r for r in reads1_umi if editdistance.eval(fastqFile.fetch(start=r.reference_end, end=r.reference_end+13, region='chr'+str(row['Chromosome'])),'CCCATATAAGAAA') >3 ]
 
